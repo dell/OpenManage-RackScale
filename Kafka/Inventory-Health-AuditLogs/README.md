@@ -8,8 +8,8 @@ SPDX-License-Identifier: Apache-2.0
 This stack reads three Dell OpenManage Rack Scale (OMRS) Kafka topics with Vector, stores one entry per device or
 audit record in [VictoriaLogs](https://docs.victoriametrics.com/victorialogs/), and shows them on one Grafana dashboard.
 
-| Topic | Message (schema profile `POLARIS_V2`) | Stored entry |
-|-------|---------------------------------------|--------------|
+| Topic | Message (message format version 2) | Stored entry |
+|-------|------------------------------------|--------------|
 | `<prefix>.health` | `{"System":[{Identifier, CollectionTime, GlobalHealth, PowerState, ConnectionState, PoweredOnTime, Issues[]}]}` | `record_type=health`, identifier, health (Healthy/Warning/Critical/Unknown), power state, issue count |
 | `<prefix>.inventory` | `{"System":[{Identifier, CollectionTime, Component:[{ComponentType, Data:[{DataId, Properties}]}]}]}` | `record_type=inventory`, identifier, model, device type, section counts |
 | `<prefix>.audit-logs` | `{"Data":[{CreateDate, Category, Message, MessageId, MessageArguments, Severity, UserName, UserInterface, IpAddress}]}` | `record_type=audit`, message, message ID, category, user, interface |

@@ -84,7 +84,7 @@ GROUP="omrs-metrics-vector"
 | Topic exists but Vector reads nothing | Topic name does not match `<Console Identifier>.<data source>` | Set `KAFKA_TOPIC_*` to the exact topic names, then recreate the `vector` service |
 | Vector logs `UnknownTopicOrPartition` | Stack started without the `KAFKA_TOPIC_*` variables, so it uses the `omrs.*` defaults | Export the variables in the same shell before `docker compose up` |
 | Old records are not loaded | Consumer group already committed newer offsets | Use a new `group_id` in `vector.yaml`, or reset the group offsets with `kafka-consumer-groups.sh` |
-| Alerts or health records fail to parse | Schema profile `POLARIS_V1` selected instead of `POLARIS_V2` | Use `POLARIS_V2` (OME-compatible) for Alerts, Health, Inventory and Audit Logs |
+| Alerts or health records fail to parse | The message format isn't set to version 2 | Set message format version 2 for Alerts, Health, Inventory, and Audit Logs. For details, see [Set the message format](./README.md#set-the-message-format) |
 | Telemetry decode errors | `otlp_metrics.desc` missing or not mounted | Mount `vector/otlp_metrics.desc` at `/etc/vector/otlp_metrics.desc` |
 | VictoriaLogs dashboards show "No data" with red panel errors | Grafana VictoriaLogs plugin newer than the VictoriaLogs server | Keep plugin `victoriametrics-logs-datasource` 0.14.3 with VictoriaLogs v1.0.0, or upgrade both together |
 | Telemetry panels for devices are missing | Metrics not enabled for those devices in OMRS telemetry settings | Enable metrics collection for the devices in OMRS; only collected metrics are exported |
