@@ -12,7 +12,7 @@ and shows them on a Grafana dashboard.
 ## Message format
 
 Telemetry is always OpenTelemetry protobuf, message `opentelemetry.proto.collector.metrics.v1.ExportMetricsServiceRequest`,
-one device per Kafka record, whatever schema profile is selected for the other data sources.
+one device per Kafka record, regardless of the message format version set for the other data sources.
 
 | Level | Field | Example |
 |-------|-------|---------|

@@ -26,14 +26,35 @@ them in Grafana.
 
 | Data source | Topic | Format |
 |-------------|-------|--------|
-| Alerts | `<prefix>.alerts` | JSON. With schema profile `POLARIS_V2` the body is OME-compatible: `{"Data":[{AlertId, Severity, Timestamp, Description, EEMIMessageId, IsAcknowledged, AlertIdentifier, UpdatedTimeStamp}]}` |
-| Health | `<prefix>.health` | JSON (`POLARIS_V2`): `{"System":[{Identifier, CollectionTime, GlobalHealth, PowerState, ConnectionState, PoweredOnTime, Issues[]}]}` |
-| Inventory | `<prefix>.inventory` | JSON (`POLARIS_V2`): `{"System":[{Identifier, CollectionTime, IsCompleteSnapshot, Component:[{ComponentType, Data:[{DataId, Properties}]}]}]}` |
-| Audit logs | `<prefix>.audit-logs` | JSON (`POLARIS_V2`): `{"Data":[{CreateDate, Category, Message, MessageId, MessageArguments, Severity, UserName, UserInterface, IpAddress}]}` |
+| Alerts | `<prefix>.alerts` | JSON, OME-compatible: `{"Data":[{AlertId, Severity, Timestamp, Description, EEMIMessageId, IsAcknowledged, AlertIdentifier, UpdatedTimeStamp}]}` |
+| Health | `<prefix>.health` | JSON: `{"System":[{Identifier, CollectionTime, GlobalHealth, PowerState, ConnectionState, PoweredOnTime, Issues[]}]}` |
+| Inventory | `<prefix>.inventory` | JSON: `{"System":[{Identifier, CollectionTime, IsCompleteSnapshot, Component:[{ComponentType, Data:[{DataId, Properties}]}]}]}` |
+| Audit logs | `<prefix>.audit-logs` | JSON: `{"Data":[{CreateDate, Category, Message, MessageId, MessageArguments, Severity, UserName, UserInterface, IpAddress}]}` |
 | Telemetry | `<prefix>.metrics` | OpenTelemetry protobuf `ExportMetricsServiceRequest`, one device per record (gauge data points with `device.id`, `device.type`, `component.id` and `metric.report.type` attributes) |
 
-The JSON pipelines in this folder expect schema profile `POLARIS_V2` (OME-compatible) for Alerts, Health,
-Inventory and Audit Logs. Telemetry is always OpenTelemetry protobuf.
+The JSON pipelines in this folder expect the OME-compatible message format, version 2, for Alerts, Health,
+Inventory, and Audit Logs. Telemetry is always OpenTelemetry protobuf.
+
+### Set the message format
+
+The Remote Connectivity wizard doesn't set the message format. After you finish the wizard, set it once through the
+OMRS REST API. Disable the destination, then send a `PATCH` with the quoted ETag of the destination in `If-Match`. The
+request must include the message format version for each data source:
+
+```bash
+curl -k -X PATCH https://<omrs>/api/v1/DataExportService/Destinations/<destination-id> \
+  -H "X-Auth-Token: <token>" -H 'If-Match: "<etag>"' -H "Content-Type: application/json" \
+  -d '{"categoryBindings":[
+        {"category":"INVENTORY","topic":"omrs.inventory","schemaProfile":"POLARIS_V2"},
+        {"category":"HEALTH","topic":"omrs.health","schemaProfile":"POLARIS_V2"},
+        {"category":"ALERTS","topic":"omrs.alerts","schemaProfile":"POLARIS_V2"},
+        {"category":"METRICS","topic":"omrs.metrics","schemaProfile":"POLARIS_V2"},
+        {"category":"AUDIT_LOGS","topic":"omrs.audit-logs","schemaProfile":"POLARIS_V2"}]}'
+```
+
+Then validate the new revision and enable it. Later edits in the wizard keep the version that you set. The white
+paper *Visualizing Alerts and Telemetry in Grafana through Kafka with Dell OpenManage Rack Scale* describes the
+complete API sequence.
 
 ## Prerequisites
 * **Dell OpenManage Rack Scale** 1.0 or later with Remote Connectivity configured
@@ -58,4 +79,4 @@ Without these variables, each stack starts its own demo Kafka broker and, for Al
 See the [Kafka Troubleshooting Guide](./troubleshooting-guide.md).
 
 ## Authors
-* Mohiadeen Ameer
+* **Mohiadeen Ameer**

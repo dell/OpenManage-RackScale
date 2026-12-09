@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Health, Inventory and Audit Logs from Dell OpenManage Rack Scale (OME-compatible JSON,
-# schema profile POLARIS_V2). Each Kafka record is flattened into one log entry per device or
+# message format version 2). Each Kafka record is flattened into one log entry per device or
 # audit entry and stored in VictoriaLogs.
 data_dir: /var/lib/vector
 sources:

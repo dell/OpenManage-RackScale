@@ -11,7 +11,7 @@ and shows them in a Grafana table with system, severity and acknowledgement filt
 
 ## Message format
 
-With schema profile `POLARIS_V2` (OME-compatible, the latest profile), each Kafka record is:
+With the OME-compatible message format, version 2, each Kafka record is:
 
 ```json
 {"Data":[{"AlertId":123,"Severity":16,"Timestamp":"20261202T201244Z","Description":"Device went offline.",
