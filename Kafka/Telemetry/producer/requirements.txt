@@ -1,0 +1,5 @@
+# Copyright (c) 2026 Dell Inc. or its subsidiaries. All Rights Reserved.
+# SPDX-License-Identifier: Apache-2.0
+kafka-python==2.0.2
+protobuf==4.25.3
+opentelemetry-proto==1.27.0

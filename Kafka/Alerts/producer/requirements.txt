@@ -1,0 +1,4 @@
+# Copyright (c) 2026 Dell Inc. or its subsidiaries. All Rights Reserved.
+# SPDX-License-Identifier: Apache-2.0
+kafka-python==2.0.2
+six==1.16.0

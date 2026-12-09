@@ -1,0 +1,81 @@
+# Copyright (c) 2026 Dell Inc. or its subsidiaries. All Rights Reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+# Dell OpenManage Rack Scale publishes telemetry to <Console Identifier>.metrics as OpenTelemetry
+# protobuf (ExportMetricsServiceRequest), one device per Kafka record. This pipeline decodes the
+# protobuf, writes one gauge per data point, and sends it to VictoriaMetrics.
+data_dir: /var/lib/vector
+sources:
+  kafka_in:
+    type: kafka
+    bootstrap_servers: "${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}"
+    topics: ["${KAFKA_TOPIC_METRICS:-omrs.metrics}"]
+    group_id: "omrs-metrics-vector"
+    auto_offset_reset: earliest
+    decoding:
+      codec: protobuf
+      protobuf:
+        desc_file: /etc/vector/otlp_metrics.desc
+        message_type: opentelemetry.proto.collector.metrics.v1.ExportMetricsServiceRequest
+transforms:
+  flatten:
+    type: remap
+    inputs: ["kafka_in"]
+    source: |
+      points = []
+      for_each(array(.resource_metrics) ?? []) -> |_i, rm| {
+        res = {}
+        for_each(array(rm.resource.attributes) ?? []) -> |_j, a| {
+          v = string(a.value.string_value) ?? to_string(a.value.int_value) ?? ""
+          res = set!(res, [string!(a.key)], v)
+        }
+        for_each(array(rm.scope_metrics) ?? []) -> |_k, sm| {
+          for_each(array(sm.metrics) ?? []) -> |_m, met| {
+            dps = array(met.gauge.data_points) ?? array(met.sum.data_points) ?? []
+            name = string(met.name) ?? "unknown"
+            name = replace(name, r'^[a-z]+_device_', "")
+            for_each(dps) -> |_n, dp| {
+              attrs = {}
+              for_each(array(dp.attributes) ?? []) -> |_p, a| {
+                attrs = set!(attrs, [string!(a.key)], string(a.value.string_value) ?? "")
+              }
+              value = float(dp.as_double) ?? to_float(dp.as_int) ?? 0.0
+              ts_ns = to_int(dp.time_unix_nano) ?? 0
+              points = push(points, {
+                "metric": "omrs_" + name,
+                "value": value,
+                "timestamp": from_unix_timestamp!(ts_ns, unit: "nanoseconds"),
+                "device_id": string(res."device.id") ?? "",
+                "device_type": string(res."device.type") ?? "",
+                "subsystem": string(res."telemetry.subsystem") ?? "",
+                "component": string(attrs."component.id") ?? "System",
+                "report_type": string(attrs."metric.report.type") ?? ""
+              })
+            }
+          }
+        }
+      }
+      . = points
+  # One gauge per data point, labeled by device and component.
+  to_metrics:
+    type: log_to_metric
+    inputs: ["flatten"]
+    metrics:
+      - type: gauge
+        name: "{{ metric }}"
+        field: value
+        tags:
+          device_id: "{{ device_id }}"
+          device_type: "{{ device_type }}"
+          subsystem: "{{ subsystem }}"
+          component: "{{ component }}"
+          report_type: "{{ report_type }}"
+
+sinks:
+  victoriametrics:
+    type: prometheus_remote_write
+    inputs: ["to_metrics"]
+    endpoint: "${VICTORIAMETRICS_URL:-http://victoriametrics:8428}/api/v1/write"
+    # VictoriaMetrics answers the healthcheck with 204, which Vector reports as a failure.
+    healthcheck:
+      enabled: false

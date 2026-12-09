@@ -1,0 +1,85 @@
+# Copyright (c) 2026 Dell Inc. or its subsidiaries. All Rights Reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+# Health, Inventory and Audit Logs from Dell OpenManage Rack Scale (OME-compatible JSON,
+# message format version 2). Each Kafka record is flattened into one log entry per device or
+# audit entry and stored in VictoriaLogs.
+data_dir: /var/lib/vector
+sources:
+  kafka_in:
+    type: kafka
+    bootstrap_servers: "${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}"
+    topics:
+      - "${KAFKA_TOPIC_HEALTH:-omrs.health}"
+      - "${KAFKA_TOPIC_INVENTORY:-omrs.inventory}"
+      - "${KAFKA_TOPIC_AUDIT:-omrs.audit-logs}"
+    group_id: "${KAFKA_GROUP_ID:-omrs-records-vector}"
+    auto_offset_reset: earliest
+    decoding:
+      codec: json
+transforms:
+  flatten:
+    type: remap
+    inputs: ["kafka_in"]
+    source: |
+      topic = string(.topic) ?? ""
+      kind = if ends_with(topic, ".health") { "health" } else if ends_with(topic, ".inventory") { "inventory" } else { "audit" }
+      out = []
+      if kind == "audit" {
+        for_each(array(.Data) ?? []) -> |_i, a| {
+          ts = parse_timestamp(string(a.CreateDate) ?? "", "%Y%m%dT%H%M%SZ") ?? now()
+          out = push(out, {
+            "record_type": "audit", "timestamp": format_timestamp!(ts, "%+"),
+            "message": string(a.Message) ?? "", "message_id": string(a.MessageId) ?? "",
+            "category": string(a.Category) ?? "", "severity": string(a.Severity) ?? "",
+            "user_name": string(a.UserName) ?? "", "user_interface": string(a.UserInterface) ?? ""
+          })
+        }
+      } else {
+        # Health and inventory are sent when they change, so the entry time is the Kafka record
+        # time; the device's collection time is kept as a field.
+        received = timestamp(.timestamp) ?? now()
+        for_each(array(.System) ?? []) -> |_i, s| {
+          collected = string(s.CollectionTime) ?? ""
+          ts = received
+          id = string(s.Identifier) ?? ""
+          if kind == "health" {
+            gh = to_int(s.GlobalHealth) ?? 0
+            status = if gh == 1000 { "Healthy" } else if gh == 2000 { "Unknown" } else if gh == 3000 { "Warning" } else if gh == 4000 { "Critical" } else { "Unknown" }
+            out = push(out, {
+              "record_type": "health", "timestamp": format_timestamp!(ts, "%+"), "collection_time": collected, "identifier": id,
+              "health": status, "global_health": gh, "power_state": to_int(s.PowerState) ?? 0,
+              "connection_state": bool(s.ConnectionState) ?? false, "issue_count": length(array(s.Issues) ?? []),
+              "message": id + " health " + status
+            })
+          } else {
+            sys = {}
+            sections = []
+            for_each(array(s.Component) ?? []) -> |_j, c| {
+              ct = string(c.ComponentType) ?? ""
+              sections = push(sections, ct + "=" + to_string(length(array(c.Data) ?? [])))
+              if ct == "system" { sys = object(c.Data[0].Properties) ?? {} }
+            }
+            out = push(out, {
+              "record_type": "inventory", "timestamp": format_timestamp!(ts, "%+"), "collection_time": collected, "identifier": id,
+              "model": string(sys.Model) ?? "", "device_name": string(sys.DeviceName) ?? "",
+              "device_type": int(sys.DeviceType) ?? 0, "section_count": length(sections),
+              "sections": join(sections, ", ") ?? "",
+              "message": id + " inventory " + (string(sys.Model) ?? "")
+            })
+          }
+        }
+      }
+      . = out
+sinks:
+  victoria_logs:
+    type: http
+    inputs: ["flatten"]
+    uri: "${VICTORIALOGS_URL:-http://victorialogs:9428}/insert/jsonline?_stream_fields=record_type,identifier&_msg_field=message&_time_field=timestamp"
+    encoding:
+      codec: json
+    framing:
+      method: newline_delimited
+    compression: gzip
+    healthcheck:
+      enabled: false
