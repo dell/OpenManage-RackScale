@@ -6,14 +6,14 @@ SPDX-License-Identifier: Apache-2.0
 # Dell OpenManage Rack Scale Samples
 
 This repository hosts reference implementations and samples for Dell OpenManage Rack Scale (OMRS). The samples
-show how to consume the data that OMRS exports and how to integrate it with common open-source tools. Each sample is
-self-contained, so you can run it as is or copy it into your own environment and adapt it.
+show how to integrate OMRS with other tools. Each sample is self-contained, so you can run it as is or copy it into
+your own environment and adapt it.
 
 ## Contents
 
 | Folder | Description |
 |--------|-------------|
-| [Kafka](./Kafka) | Visualize OMRS alerts, telemetry, health, inventory, and audit logs in Grafana. OMRS Data Export publishes the data to Kafka, Vector reads the topics, and VictoriaLogs and VictoriaMetrics store it. |
+| [Kafka](./Kafka) | Samples that use the data OMRS exports to Kafka |
 
 Each folder has its own README with prerequisites, setup steps, and troubleshooting information.
 
@@ -25,9 +25,9 @@ Each folder has its own README with prerequisites, setup steps, and troubleshoot
 
 ## Getting started
 
-1. Configure Kafka export in OMRS on the **Application Settings > Third-Party Integrations > Remote Connectivity** page.
-   For details, see the OMRS User Guide.
-2. Open the folder of the sample that you want to use, and follow its README.
+1. Open the folder of the sample that you want to use.
+2. Follow the README in that folder. It lists the prerequisites, the OMRS configuration that the sample needs, and the
+   setup steps.
 
 The samples are reference examples, not hardened production deployments. Review the security, retention, and
 scaling settings before you use them in production.
