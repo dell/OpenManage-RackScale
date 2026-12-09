@@ -22,8 +22,6 @@ Each folder has its own README with prerequisites, setup steps, and troubleshoot
 * [Dell OpenManage Rack Scale product page](https://www.dell.com/en-us/learn/lp/poweredge-openmanage-rack-scale)
 * [Dell OpenManage Rack Scale documentation](https://www.dell.com/support/home/en-us/product-support/product/openmanage-rack-scale/docs)
 * [Dell OpenManage Rack Scale 1.0 User Guide](https://dl.dell.com/content/manual33068782-dell-openmanage-rack-scale-1-0-user-s-guide.pdf?language=en-us)
-* [Dell Technologies Info Hub](https://infohub.delltechnologies.com) for technical white papers, including *Visualizing Alerts and Telemetry in Grafana through Kafka with Dell OpenManage Rack Scale*
-* [Dell Support](https://www.dell.com/support/home/en-us)
 
 ## Getting started
 
